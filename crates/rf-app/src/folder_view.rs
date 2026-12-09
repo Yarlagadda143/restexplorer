@@ -3056,12 +3056,16 @@ impl FolderView {
         let sorted = match &self.sorted_cache {
             // (a sort by tag or path has its ranks by entry index: the order is made again, not patched)
             Some((sort, generation, s)) if *sort == self.sort && *generation == self.entries_gen && s.len() == old_n && !sort.key.needs_ranks() => {
-                let mut v: Vec<u32> = s.iter().filter_map(|&i| Some(remap[i as usize]).filter(|&j| j != u32::MAX)).collect();
-                for j in kept..fresh.len() {
-                    let pos = v.partition_point(|&x| self.sort.compare(&fresh[x as usize], &fresh[j]) == std::cmp::Ordering::Less);
-                    v.insert(pos, j as u32);
-                }
-                Some(v)
+                let v: Vec<u32> = s.iter().filter_map(|&i| Some(remap[i as usize]).filter(|&j| j != u32::MAX)).collect();
+
+                Some(rf_core::sortkeys::merge_new_indices(
+                    v,
+                    kept..fresh.len(),
+                    |a, b| self.sort.compare(
+                        &fresh[a as usize],
+                        &fresh[b as usize],
+                    ),
+                ))
             }
             // a sort by tag or path: the order is patched from the ranks of the old entries (the new ones
             // come in by their rank) instead of sorted again on this thread; new ranks are made right after

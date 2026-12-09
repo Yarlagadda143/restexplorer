@@ -6,6 +6,8 @@ on:
       - local-performance-v2
     paths:
       - 'crates/rf-win/**'
+      - 'crates/rf-core/**'
+      - 'crates/rf-app/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.github/workflows/restexplorer-performance.yml'
@@ -37,6 +39,12 @@ jobs:
 
       - name: Test optimized copy scheduler
         run: cargo +stable test --release --locked --offline -p rf-win --lib restexplorer_order_tests -- --nocapture
+
+      - name: Test navigation and bulk sorting
+        run: cargo +stable test --release --locked --offline -p rf-core --lib -- --nocapture
+
+      - name: Compile complete RestExplorer application
+        run: cargo +stable build --release --locked --offline -p rf-app --bin rustyfiles
 
       - name: Run copy benchmarks
         shell: pwsh

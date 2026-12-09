@@ -106,12 +106,64 @@ fn folder_key(f: &str) -> String {
     out
 }
 
+
+/// Insert a batch of new indices into an existing sorted order.
+/// Equal keys retain the original lower-bound insertion behavior.
+pub fn merge_new_indices(
+    mut sorted: Vec<u32>,
+    new_indices: std::ops::Range<usize>,
+    compare: impl Fn(u32, u32) -> Ordering,
+) -> Vec<u32> {
+    const BULK_THRESHOLD: usize = 64;
+
+    if new_indices.len() < BULK_THRESHOLD {
+        for j in new_indices {
+            let j = j as u32;
+            let pos = sorted.partition_point(
+                |&x| compare(x, j) == Ordering::Less
+            );
+            sorted.insert(pos, j);
+        }
+        return sorted;
+    }
+
+    let mut added: Vec<u32> =
+        new_indices.map(|j| j as u32).collect();
+
+    // Repeated lower-bound insertion places later equal
+    // entries before earlier equal entries.
+    added.sort_unstable_by(|&a, &b| {
+        compare(a, b).then_with(|| b.cmp(&a))
+    });
+
+    let mut merged =
+        Vec::with_capacity(sorted.len() + added.len());
+
+    let mut i = 0;
+    let mut j = 0;
+
+    while i < sorted.len() && j < added.len() {
+        if compare(sorted[i], added[j]) == Ordering::Less {
+            merged.push(sorted[i]);
+            i += 1;
+        } else {
+            merged.push(added[j]);
+            j += 1;
+        }
+    }
+
+    merged.extend_from_slice(&sorted[i..]);
+    merged.extend_from_slice(&added[j..]);
+
+    merged
+}
+
 /// The sorted order of a ranked key (Tag, Path) after a few entries changed, without sorting again:
 /// the old order with the entries that are gone taken out and the changed or new ones put in by
 /// binary search (the watcher case). `fresh` is the new entry list, its first `kept` entries are
 /// the old ones that stayed (`remap[old index]` = their new index, `u32::MAX` = gone) and the rest
 /// are new or changed ones, whose rank `rank_of_new` gives (a changed file keeps the rank it had).
-/// `old_ranks` has one rank per old entry. Costs O(n + k log n) for k changes.
+/// `old_ranks` has one rank per old entry. Uses binary insertion for small updates and sorted merge for bulk updates.
 pub fn patch_ranked(
     spec: &crate::sort::SortSpec,
     fresh: &[Entry],
@@ -130,12 +182,16 @@ pub fn patch_ranked(
     for j in kept..fresh.len() {
         ranks[j] = rank_of_new(&fresh[j]);
     }
-    let mut v: Vec<u32> = sorted_old.iter().filter_map(|&i| remap.get(i as usize).copied().filter(|&j| j != u32::MAX)).collect();
-    for j in kept..fresh.len() {
-        let pos = v.partition_point(|&x| spec.compare_ranked(&fresh[x as usize], ranks[x as usize], &fresh[j], ranks[j]) == Ordering::Less);
-        v.insert(pos, j as u32);
-    }
-    v
+    let v: Vec<u32> = sorted_old.iter().filter_map(|&i| remap.get(i as usize).copied().filter(|&j| j != u32::MAX)).collect();
+
+    merge_new_indices(v, kept..fresh.len(), |a, b| {
+        spec.compare_ranked(
+            &fresh[a as usize],
+            ranks[a as usize],
+            &fresh[b as usize],
+            ranks[b as usize],
+        )
+    })
 }
 
 impl SortKey {
@@ -362,5 +418,125 @@ mod tests {
         assert_eq!(SortKey::from_stored(SortKey::Size, Some("owner")), SortKey::Size);
         assert!(SortKey::Tag.needs_ranks() && SortKey::Path.needs_ranks());
         assert!(!SortKey::Sync.needs_ranks() && !SortKey::Name.needs_ranks());
+    }
+}
+
+#[cfg(test)]
+mod restexplorer_bulk_merge_tests {
+    use super::*;
+    use std::time::Instant;
+
+    fn reference(
+        mut sorted: Vec<u32>,
+        new_indices: std::ops::Range<usize>,
+        compare: impl Fn(u32, u32) -> Ordering,
+    ) -> Vec<u32> {
+        for j in new_indices {
+            let j = j as u32;
+            let pos = sorted.partition_point(
+                |&x| compare(x, j) == Ordering::Less
+            );
+            sorted.insert(pos, j);
+        }
+        sorted
+    }
+
+    #[test]
+    fn exact_order_across_batch_sizes() {
+        for n in [0usize, 1, 100, 10_000] {
+            for k in [0usize, 1, 63, 64, 65, 512, 5000] {
+                // Deliberately generate identical sort values.
+                let keys: Vec<u32> = (0..n+k)
+                    .map(|i| ((i as u32).wrapping_mul(2654435761)) % 257)
+                    .collect();
+
+                for descending in [false, true] {
+                    let cmp = |a: u32, b: u32| {
+                        let o = keys[a as usize]
+                            .cmp(&keys[b as usize]);
+                        if descending { o.reverse() } else { o }
+                    };
+
+                    let mut old: Vec<u32> =
+                        (0..n as u32).collect();
+
+                    old.sort_by(|&a, &b| cmp(a, b));
+
+                    let expected =
+                        reference(old.clone(), n..n+k, cmp);
+
+                    let actual =
+                        merge_new_indices(old, n..n+k, cmp);
+
+                    assert_eq!(
+                        actual, expected,
+                        "n={n} k={k} descending={descending}"
+                    );
+                }
+            }
+        }
+
+        println!("BULK_MERGE_EXACT_ORDER=PASS");
+    }
+
+    #[test]
+    fn profile_large_folder_updates() {
+        use crate::entry::{Entry, EntryKind};
+        use crate::sort::SortSpec;
+
+        let n = 100_000usize;
+        let k = 5_000usize;
+
+        let entries: Vec<Entry> = (0..n+k)
+            .map(|i| {
+                let id = (i as u32)
+                    .wrapping_mul(2654435761);
+
+                Entry::new(
+                    &format!("file-{id:010}.txt"),
+                    EntryKind::File,
+                    id as u64,
+                    0,
+                    0,
+                    0,
+                )
+            })
+            .collect();
+
+        let spec = SortSpec::default();
+
+        let cmp = |a: u32, b: u32| {
+            spec.compare(
+                &entries[a as usize],
+                &entries[b as usize],
+            )
+        };
+
+        let mut old: Vec<u32> =
+            (0..n as u32).collect();
+
+        old.sort_by(|&a, &b| cmp(a, b));
+
+        for round in 1..=5 {
+            let old_input = old.clone();
+            let new_input = old.clone();
+
+            let start = Instant::now();
+            let before = reference(old_input, n..n+k, cmp);
+            let old_ms = start.elapsed().as_secs_f64() * 1000.0;
+
+            let start = Instant::now();
+            let after = merge_new_indices(new_input, n..n+k, cmp);
+            let new_ms = start.elapsed().as_secs_f64() * 1000.0;
+
+            assert_eq!(before, after);
+
+            println!(
+                "BULK_ROUND={round} EXISTING={n} ADDED={k} OLD_MS={old_ms:.4} NEW_MS={new_ms:.4} SPEEDUP={:.2}x ORDER=PASS",
+                old_ms / new_ms.max(0.000001)
+            );
+        }
+
+        println!("BULK_MERGE_PROFILE=PASS");
     }
 }
