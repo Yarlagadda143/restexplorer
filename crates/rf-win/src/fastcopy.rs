@@ -400,16 +400,14 @@ fn order(jobs: Vec<Job>) -> Vec<Job> {
         folders[ix].push_back(j);
     }
     let mut out = big;
-    loop {
-        let before = out.len();
-        for q in folders.iter_mut() {
+    // Preserve round-robin order without revisiting exhausted queues.
+    while !folders.is_empty() {
+        folders.retain_mut(|q| {
             if let Some(j) = q.pop_front() {
                 out.push(j);
             }
-        }
-        if out.len() == before {
-            break;
-        }
+            !q.is_empty()
+        });
     }
     out
 }
@@ -2043,5 +2041,129 @@ mod tests {
         assert!(!same_readers(&mut ShortReader { data: &a, step: 7 }, &mut ShortReader { data: &b_diff, step: 13 }, &mut ba, &mut bb).unwrap());
         assert!(!same_readers(&mut ShortReader { data: &a, step: 7 }, &mut ShortReader { data: &a[..99], step: 13 }, &mut ba, &mut bb).unwrap());
         assert!(!same_readers(&mut ShortReader { data: &a[..99], step: 7 }, &mut ShortReader { data: &a, step: 13 }, &mut ba, &mut bb).unwrap());
+    }
+}
+
+#[cfg(test)]
+mod restexplorer_order_tests {
+    use super::*;
+
+    // Original scheduler retained as a test-only reference.
+    fn reference_order(jobs: Vec<Job>) -> Vec<Job> {
+        let (mut big, small): (Vec<Job>, Vec<Job>) =
+            jobs.into_iter().partition(|j| j.size >= BIG);
+
+        big.sort_by_key(|j| std::cmp::Reverse(j.size));
+
+        let mut folders:
+            Vec<std::collections::VecDeque<Job>> = Vec::new();
+
+        let mut at:
+            std::collections::HashMap<PathBuf, usize> =
+            Default::default();
+
+        for j in small {
+            let parent = j.dst.parent()
+                .map(Path::to_path_buf)
+                .unwrap_or_default();
+
+            let ix = *at.entry(parent).or_insert_with(|| {
+                folders.push(Default::default());
+                folders.len() - 1
+            });
+
+            folders[ix].push_back(j);
+        }
+
+        let mut out = big;
+
+        loop {
+            let before = out.len();
+
+            for q in folders.iter_mut() {
+                if let Some(j) = q.pop_front() {
+                    out.push(j);
+                }
+            }
+
+            if out.len() == before {
+                break;
+            }
+        }
+
+        out
+    }
+
+    fn job(folder: usize, file: usize, size: u64) -> Job {
+        Job {
+            src: PathBuf::from(
+                format!("src/{folder}/{file}.bin")
+            ),
+            dst: PathBuf::from(
+                format!("dst/{folder}/{file}.bin")
+            ),
+            size,
+            op: Op::Copy,
+            replace: false,
+            resume: false,
+        }
+    }
+
+    #[test]
+    fn skewed_folders_preserve_order() {
+        let mut jobs = Vec::new();
+
+        // One folder with 5,000 small files.
+        for i in 0..5000 {
+            jobs.push(job(0, i, 4096));
+        }
+
+        // 5,000 folders containing one file each.
+        for i in 1..=5000 {
+            jobs.push(job(i, 0, 4096));
+        }
+
+        // Verify that large-file ordering also survives.
+        jobs.push(job(6000, 0, BIG * 2));
+        jobs.push(job(6001, 0, BIG * 4));
+
+        for round in 0..5 {
+            let old_input = jobs.clone();
+            let new_input = jobs.clone();
+
+            let start = Instant::now();
+            let before = reference_order(old_input);
+            let old_ms =
+                start.elapsed().as_secs_f64() * 1000.0;
+
+            let start = Instant::now();
+            let after = order(new_input);
+            let new_ms =
+                start.elapsed().as_secs_f64() * 1000.0;
+
+            assert_eq!(before.len(), after.len());
+
+            for (a, b) in before.iter().zip(after.iter()) {
+                assert_eq!(a.src, b.src);
+                assert_eq!(a.dst, b.dst);
+                assert_eq!(a.size, b.size);
+                assert_eq!(a.op, b.op);
+                assert_eq!(a.replace, b.replace);
+                assert_eq!(a.resume, b.resume);
+            }
+
+            println!(
+                "ROUND={} JOBS={} OLD_MS={:.4} NEW_MS={:.4} SPEEDUP={:.2}x ORDER=PASS",
+                round + 1,
+                jobs.len(),
+                old_ms,
+                new_ms,
+                old_ms / new_ms.max(0.000001)
+            );
+        }
+
+        assert!(order(Vec::new()).is_empty());
+
+        println!("SCHEDULER_REGRESSION=PASS");
     }
 }

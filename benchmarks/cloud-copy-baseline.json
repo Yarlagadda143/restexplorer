@@ -1,0 +1,296 @@
+{
+  "benchmark": "RestExplorer Copy Profile",
+  "file_bytes": 1073741824,
+  "results": [
+    {
+      "cpu_ms": 187.5,
+      "elapsed_ms": 305.6126,
+      "extra_mb": 0.1328125,
+      "round": 1,
+      "sha256_verified": true,
+      "variant": "native"
+    },
+    {
+      "cpu_ms": 234.375,
+      "elapsed_ms": 310.6453,
+      "extra_mb": 0.0390625,
+      "round": 1,
+      "sha256_verified": true,
+      "variant": "hold"
+    },
+    {
+      "cpu_ms": 265.625,
+      "elapsed_ms": 318.2574,
+      "extra_mb": 0.0390625,
+      "round": 1,
+      "sha256_verified": true,
+      "variant": "callback"
+    },
+    {
+      "cpu_ms": 250.0,
+      "elapsed_ms": 337.5831,
+      "extra_mb": 0.0390625,
+      "round": 1,
+      "sha256_verified": true,
+      "variant": "hold_callback"
+    },
+    {
+      "cpu_ms": 234.375,
+      "elapsed_ms": 352.5396,
+      "extra_mb": 0.2109375,
+      "round": 1,
+      "sha256_verified": true,
+      "variant": "restexplorer"
+    },
+    {
+      "cpu_ms": 171.875,
+      "elapsed_ms": 349.78,
+      "extra_mb": 1.19921875,
+      "round": 1,
+      "sha256_verified": true,
+      "variant": "windows_shell"
+    },
+    {
+      "cpu_ms": 156.25,
+      "elapsed_ms": 311.33050000000003,
+      "extra_mb": 0.04296875,
+      "round": 2,
+      "sha256_verified": true,
+      "variant": "hold"
+    },
+    {
+      "cpu_ms": 250.0,
+      "elapsed_ms": 310.7115,
+      "extra_mb": 0.04296875,
+      "round": 2,
+      "sha256_verified": true,
+      "variant": "callback"
+    },
+    {
+      "cpu_ms": 203.125,
+      "elapsed_ms": 319.0147,
+      "extra_mb": 0.04296875,
+      "round": 2,
+      "sha256_verified": true,
+      "variant": "hold_callback"
+    },
+    {
+      "cpu_ms": 187.5,
+      "elapsed_ms": 314.6577,
+      "extra_mb": 0.17578125,
+      "round": 2,
+      "sha256_verified": true,
+      "variant": "restexplorer"
+    },
+    {
+      "cpu_ms": 187.5,
+      "elapsed_ms": 321.6053,
+      "extra_mb": 0.19140625,
+      "round": 2,
+      "sha256_verified": true,
+      "variant": "windows_shell"
+    },
+    {
+      "cpu_ms": 203.125,
+      "elapsed_ms": 319.7165,
+      "extra_mb": 0.0390625,
+      "round": 2,
+      "sha256_verified": true,
+      "variant": "native"
+    },
+    {
+      "cpu_ms": 203.125,
+      "elapsed_ms": 312.2315,
+      "extra_mb": 0.0390625,
+      "round": 3,
+      "sha256_verified": true,
+      "variant": "callback"
+    },
+    {
+      "cpu_ms": 187.5,
+      "elapsed_ms": 307.6569,
+      "extra_mb": 0.04296875,
+      "round": 3,
+      "sha256_verified": true,
+      "variant": "hold_callback"
+    },
+    {
+      "cpu_ms": 265.625,
+      "elapsed_ms": 319.2546,
+      "extra_mb": 0.08984375,
+      "round": 3,
+      "sha256_verified": true,
+      "variant": "restexplorer"
+    },
+    {
+      "cpu_ms": 218.75,
+      "elapsed_ms": 322.1643,
+      "extra_mb": 0.1953125,
+      "round": 3,
+      "sha256_verified": true,
+      "variant": "windows_shell"
+    },
+    {
+      "cpu_ms": 171.875,
+      "elapsed_ms": 313.0621,
+      "extra_mb": 0.04296875,
+      "round": 3,
+      "sha256_verified": true,
+      "variant": "native"
+    },
+    {
+      "cpu_ms": 218.75,
+      "elapsed_ms": 306.63509999999997,
+      "extra_mb": 0.04296875,
+      "round": 3,
+      "sha256_verified": true,
+      "variant": "hold"
+    },
+    {
+      "cpu_ms": 265.625,
+      "elapsed_ms": 315.5221,
+      "extra_mb": 0.04296875,
+      "round": 4,
+      "sha256_verified": true,
+      "variant": "hold_callback"
+    },
+    {
+      "cpu_ms": 250.0,
+      "elapsed_ms": 320.0908,
+      "extra_mb": 0.15625,
+      "round": 4,
+      "sha256_verified": true,
+      "variant": "restexplorer"
+    },
+    {
+      "cpu_ms": 234.375,
+      "elapsed_ms": 318.5725,
+      "extra_mb": 0.17578125,
+      "round": 4,
+      "sha256_verified": true,
+      "variant": "windows_shell"
+    },
+    {
+      "cpu_ms": 203.125,
+      "elapsed_ms": 313.9243,
+      "extra_mb": 0.04296875,
+      "round": 4,
+      "sha256_verified": true,
+      "variant": "native"
+    },
+    {
+      "cpu_ms": 203.125,
+      "elapsed_ms": 305.22290000000004,
+      "extra_mb": 0.04296875,
+      "round": 4,
+      "sha256_verified": true,
+      "variant": "hold"
+    },
+    {
+      "cpu_ms": 281.25,
+      "elapsed_ms": 315.288,
+      "extra_mb": 0.04296875,
+      "round": 4,
+      "sha256_verified": true,
+      "variant": "callback"
+    },
+    {
+      "cpu_ms": 234.375,
+      "elapsed_ms": 318.016,
+      "extra_mb": 0.08984375,
+      "round": 5,
+      "sha256_verified": true,
+      "variant": "restexplorer"
+    },
+    {
+      "cpu_ms": 234.375,
+      "elapsed_ms": 314.96590000000003,
+      "extra_mb": 0.17578125,
+      "round": 5,
+      "sha256_verified": true,
+      "variant": "windows_shell"
+    },
+    {
+      "cpu_ms": 265.625,
+      "elapsed_ms": 417.2773,
+      "extra_mb": 0.04296875,
+      "round": 5,
+      "sha256_verified": true,
+      "variant": "native"
+    },
+    {
+      "cpu_ms": 328.125,
+      "elapsed_ms": 370.9173,
+      "extra_mb": 0.04296875,
+      "round": 5,
+      "sha256_verified": true,
+      "variant": "hold"
+    },
+    {
+      "cpu_ms": 250.0,
+      "elapsed_ms": 303.4405,
+      "extra_mb": 0.04296875,
+      "round": 5,
+      "sha256_verified": true,
+      "variant": "callback"
+    },
+    {
+      "cpu_ms": 218.75,
+      "elapsed_ms": 305.87239999999997,
+      "extra_mb": 0.04296875,
+      "round": 5,
+      "sha256_verified": true,
+      "variant": "hold_callback"
+    },
+    {
+      "cpu_ms": 296.875,
+      "elapsed_ms": 321.5612,
+      "extra_mb": 0.1171875,
+      "round": 6,
+      "sha256_verified": true,
+      "variant": "windows_shell"
+    },
+    {
+      "cpu_ms": 140.625,
+      "elapsed_ms": 303.3492,
+      "extra_mb": 0.04296875,
+      "round": 6,
+      "sha256_verified": true,
+      "variant": "native"
+    },
+    {
+      "cpu_ms": 265.625,
+      "elapsed_ms": 312.5437,
+      "extra_mb": 0.0390625,
+      "round": 6,
+      "sha256_verified": true,
+      "variant": "hold"
+    },
+    {
+      "cpu_ms": 234.375,
+      "elapsed_ms": 304.8544,
+      "extra_mb": 0.04296875,
+      "round": 6,
+      "sha256_verified": true,
+      "variant": "callback"
+    },
+    {
+      "cpu_ms": 218.75,
+      "elapsed_ms": 313.6407,
+      "extra_mb": 0.0390625,
+      "round": 6,
+      "sha256_verified": true,
+      "variant": "hold_callback"
+    },
+    {
+      "cpu_ms": 281.25,
+      "elapsed_ms": 317.48150000000004,
+      "extra_mb": 0.1640625,
+      "round": 6,
+      "sha256_verified": true,
+      "variant": "restexplorer"
+    }
+  ],
+  "rounds": 6,
+  "source_sha256": "dadd0eb8e9b0fd8312eb00fe419bf5b5175dbe3f3dda4ccd3a4afa54ce523f95"
+}

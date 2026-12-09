@@ -35,6 +35,9 @@ jobs:
       - name: Build copy profiler
         run: cargo +stable build --release --locked --offline -p rf-win --example rest_copy_profile
 
+      - name: Test optimized copy scheduler
+        run: cargo +stable test --release --locked --offline -p rf-win --lib restexplorer_order_tests -- --nocapture
+
       - name: Run copy benchmarks
         shell: pwsh
         run: |
