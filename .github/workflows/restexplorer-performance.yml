@@ -1,0 +1,60 @@
+name: RestExplorer Performance Lab
+
+on:
+  push:
+    branches:
+      - local-performance-v2
+    paths:
+      - 'crates/rf-win/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/restexplorer-performance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  copy-profile:
+    runs-on: windows-2025
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Rust toolchain
+        shell: pwsh
+        run: |
+          rustup update stable
+          rustc +stable --version
+          cargo +stable --version
+
+      - name: Prepare dependencies
+        run: cargo +stable fetch --locked
+
+      - name: Build copy profiler
+        run: cargo +stable build --release --locked --offline -p rf-win --example rest_copy_profile
+
+      - name: Run copy benchmarks
+        shell: pwsh
+        run: |
+          $Report = "$env:GITHUB_WORKSPACE\CopyProfile.json"
+          $Data = "$env:RUNNER_TEMP\RestExplorer-CopyProfile"
+          & ".\target\release\examples\rest_copy_profile.exe" $Data $Report
+          if ($LASTEXITCODE -ne 0) {
+              throw "Profiler failed"
+          }
+
+      - name: Upload benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RestExplorer-CopyProfile
+          path: CopyProfile.json
+
+      - name: Upload compiled profiler
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RestExplorer-Profiler-x64
+          path: target/release/examples/rest_copy_profile.exe
