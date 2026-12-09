@@ -1,0 +1,17 @@
+RestExplorer v1.1.5 - Installer Preview
+
+Based on RustyFiles v1.1.5.
+
+This package contains an unsigned locally compiled executable.
+Do not disable Windows security protections.
+
+The application may offer or enable file manager integration
+on first launch. Review its Quick setup settings.
+
+Before uninstalling, disable Open folders in rustyfiles,
+Catch Explorer windows, and Start with Windows.
+Exit the application completely.
+
+Installation and uninstallation testing is pending.
+Original license notices are included.
+A complete third-party licensing review remains pending.
