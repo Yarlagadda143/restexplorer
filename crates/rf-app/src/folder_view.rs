@@ -3058,9 +3058,10 @@ impl FolderView {
             Some((sort, generation, s)) if *sort == self.sort && *generation == self.entries_gen && s.len() == old_n && !sort.key.needs_ranks() => {
                 let v: Vec<u32> = s.iter().filter_map(|&i| Some(remap[i as usize]).filter(|&j| j != u32::MAX)).collect();
 
-                Some(rf_core::sortkeys::merge_new_indices(
+                Some(rf_core::sortkeys::merge_new_indices_adaptive(
                     v,
                     kept..fresh.len(),
+                    self.sort.key,
                     |a, b| self.sort.compare(
                         &fresh[a as usize],
                         &fresh[b as usize],

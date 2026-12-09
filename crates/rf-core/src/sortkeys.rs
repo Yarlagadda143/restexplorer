@@ -107,6 +107,50 @@ fn folder_key(f: &str) -> String {
 }
 
 
+
+/// Benchmark-informed selection of the bulk update algorithm.
+/// Unmeasured sorting keys and folder sizes retain insertion.
+fn should_bulk_merge(
+    existing: usize,
+    added: usize,
+    key: crate::sort::SortKey,
+) -> bool {
+    use crate::sort::SortKey;
+
+    let threshold = match (key, existing) {
+        (SortKey::Name, 0..=1_000) => 512,
+        (SortKey::Name, 1_001..=10_000) => 2_500,
+        (SortKey::Name, 10_001..=100_000) => 5_000,
+        (SortKey::Size, 0..=1_000) => 128,
+        (SortKey::Size, 1_001..=100_000) => 256,
+        _ => return false,
+    };
+
+    added >= threshold
+}
+
+/// Select insertion or merging without changing ordering semantics.
+pub fn merge_new_indices_adaptive(
+    mut sorted: Vec<u32>,
+    new_indices: std::ops::Range<usize>,
+    key: crate::sort::SortKey,
+    compare: impl Fn(u32, u32) -> Ordering,
+) -> Vec<u32> {
+    if should_bulk_merge(sorted.len(), new_indices.len(), key) {
+        return merge_new_indices(sorted, new_indices, compare);
+    }
+
+    for j in new_indices {
+        let j = j as u32;
+        let pos = sorted.partition_point(
+            |&x| compare(x, j) == Ordering::Less
+        );
+        sorted.insert(pos, j);
+    }
+
+    sorted
+}
+
 /// Insert a batch of new indices into an existing sorted order.
 /// Equal keys retain the original lower-bound insertion behavior.
 pub fn merge_new_indices(
@@ -184,7 +228,7 @@ pub fn patch_ranked(
     }
     let v: Vec<u32> = sorted_old.iter().filter_map(|&i| remap.get(i as usize).copied().filter(|&j| j != u32::MAX)).collect();
 
-    merge_new_indices(v, kept..fresh.len(), |a, b| {
+    merge_new_indices_adaptive(v, kept..fresh.len(), spec.key, |a, b| {
         spec.compare_ranked(
             &fresh[a as usize],
             ranks[a as usize],
@@ -538,5 +582,86 @@ mod restexplorer_bulk_merge_tests {
         }
 
         println!("BULK_MERGE_PROFILE=PASS");
+    }
+}
+
+#[cfg(test)]
+mod restexplorer_adaptive_sort_tests {
+    use super::*;
+    use crate::sort::SortKey;
+
+    #[test]
+    fn benchmark_threshold_boundaries() {
+        for (key, n, threshold) in [
+            (SortKey::Name, 1_000, 512),
+            (SortKey::Name, 1_001, 2_500),
+            (SortKey::Name, 10_000, 2_500),
+            (SortKey::Name, 10_001, 5_000),
+            (SortKey::Name, 100_000, 5_000),
+            (SortKey::Size, 1_000, 128),
+            (SortKey::Size, 1_001, 256),
+            (SortKey::Size, 100_000, 256),
+        ] {
+            assert!(!should_bulk_merge(n, threshold - 1, key));
+            assert!(should_bulk_merge(n, threshold, key));
+            assert!(should_bulk_merge(n, threshold + 1, key));
+        }
+
+        assert!(!should_bulk_merge(100_001, 5_000, SortKey::Name));
+        assert!(!should_bulk_merge(100_001, 5_000, SortKey::Size));
+        assert!(!should_bulk_merge(10_000, 5_000, SortKey::Tag));
+        assert!(!should_bulk_merge(10_000, 5_000, SortKey::Path));
+
+        println!("ADAPTIVE_POLICY_BOUNDARIES=PASS");
+    }
+
+    #[test]
+    fn adaptive_sort_preserves_exact_order() {
+        for n in [0usize, 1_000, 10_000, 100_000] {
+            for k in [0usize, 1, 64, 128, 256, 512, 2_500, 5_000] {
+                let keys: Vec<u32> = (0..n+k)
+                    .map(|i| {
+                        (i as u32).wrapping_mul(2654435761) % 257
+                    })
+                    .collect();
+
+                for key in [SortKey::Name, SortKey::Size, SortKey::Tag] {
+                    let cmp = |a: u32, b: u32| {
+                        keys[a as usize].cmp(&keys[b as usize])
+                    };
+
+                    let mut old: Vec<u32> =
+                        (0..n as u32).collect();
+
+                    old.sort_by(|&a, &b| cmp(a, b));
+
+                    let mut expected = old.clone();
+
+                    for j in n..n+k {
+                        let j = j as u32;
+
+                        let pos = expected.partition_point(
+                            |&x| cmp(x, j) == Ordering::Less
+                        );
+
+                        expected.insert(pos, j);
+                    }
+
+                    let actual = merge_new_indices_adaptive(
+                        old,
+                        n..n+k,
+                        key,
+                        cmp,
+                    );
+
+                    assert_eq!(
+                        expected, actual,
+                        "key={key:?} n={n} k={k}"
+                    );
+                }
+            }
+        }
+
+        println!("ADAPTIVE_SORT_EXACT_ORDER=PASS");
     }
 }
