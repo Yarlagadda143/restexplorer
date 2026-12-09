@@ -1,0 +1,729 @@
+﻿{
+    "when":  1796779843352,
+    "version":  "1.1.5",
+    "machine":  {
+                    "cpu":  "Intel(R) Core(TM) Ultra 9 275HX",
+                    "cores":  24,
+                    "ram_gb":  63,
+                    "windows":  "Windows 11 Pro (26200)",
+                    "disk":  "SSD"
+                },
+    "open":  [
+                 {
+                     "test":  "Start",
+                     "apps":  [
+                                  {
+                                      "app":  "Rustyfiles",
+                                      "runs":  [
+                                                   {
+                                                       "settled_ms":  521.568,
+                                                       "window_ms":  275.7129,
+                                                       "cpu_ms":  2015.625,
+                                                       "ram":  123801600,
+                                                       "peak_ram":  125542400,
+                                                       "private":  71884800,
+                                                       "private_ws":  52383744,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       324.7226,
+                                                                       367.8015,
+                                                                       521.568
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  521.6981000000001,
+                                                       "window_ms":  268.05649999999997,
+                                                       "cpu_ms":  1875.0,
+                                                       "ram":  123797504,
+                                                       "peak_ram":  123797504,
+                                                       "private":  71823360,
+                                                       "private_ws":  52342784,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       304.1774,
+                                                                       366.2538,
+                                                                       521.6981000000001
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  531.2575,
+                                                       "window_ms":  267.3498,
+                                                       "cpu_ms":  2031.25,
+                                                       "ram":  122810368,
+                                                       "peak_ram":  123785216,
+                                                       "private":  70987776,
+                                                       "private_ws":  51359744,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       307.1355,
+                                                                       373.5623,
+                                                                       531.2575
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   }
+                                               ],
+                                      "error":  null
+                                  },
+                                  {
+                                      "app":  "Explorer",
+                                      "runs":  [
+                                                   {
+                                                       "settled_ms":  2387.6512000000002,
+                                                       "window_ms":  931.8809,
+                                                       "cpu_ms":  3921.875,
+                                                       "ram":  226770944,
+                                                       "peak_ram":  226770944,
+                                                       "private":  125046784,
+                                                       "private_ws":  100405248,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       965.2973999999999,
+                                                                       1177.5719,
+                                                                       1389.8699,
+                                                                       1784.9062999999999,
+                                                                       1854.7301,
+                                                                       2325.0722,
+                                                                       2387.6512000000002
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  2371.9192,
+                                                       "window_ms":  928.8316,
+                                                       "cpu_ms":  3875.0,
+                                                       "ram":  227160064,
+                                                       "peak_ram":  228331520,
+                                                       "private":  125407232,
+                                                       "private_ws":  100679680,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       956.0558,
+                                                                       1143.9626999999998,
+                                                                       1360.9154999999998,
+                                                                       1768.2133,
+                                                                       1834.4797,
+                                                                       2312.9363,
+                                                                       2371.9192
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  2405.1928,
+                                                       "window_ms":  942.8956,
+                                                       "cpu_ms":  4046.875,
+                                                       "ram":  227512320,
+                                                       "peak_ram":  227536896,
+                                                       "private":  125657088,
+                                                       "private_ws":  101023744,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       966.8417000000001,
+                                                                       1159.0795,
+                                                                       1368.0012,
+                                                                       1776.3535,
+                                                                       1851.1697,
+                                                                       2280.2001999999998,
+                                                                       2342.5449,
+                                                                       2405.1928
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   }
+                                               ],
+                                      "error":  null
+                                  }
+                              ]
+                 },
+                 {
+                     "test":  "Files1k",
+                     "apps":  [
+                                  {
+                                      "app":  "Rustyfiles",
+                                      "runs":  [
+                                                   {
+                                                       "settled_ms":  593.1674999999999,
+                                                       "window_ms":  257.2291,
+                                                       "cpu_ms":  2625.0,
+                                                       "ram":  126210048,
+                                                       "peak_ram":  132677632,
+                                                       "private":  72302592,
+                                                       "private_ws":  52654080,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       354.0126,
+                                                                       435.0345,
+                                                                       593.1674999999999
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  564.5392999999999,
+                                                       "window_ms":  277.0984,
+                                                       "cpu_ms":  2390.625,
+                                                       "ram":  125603840,
+                                                       "peak_ram":  134828032,
+                                                       "private":  71856128,
+                                                       "private_ws":  52129792,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       362.9135,
+                                                                       404.48499999999996,
+                                                                       446.49830000000003,
+                                                                       483.9354,
+                                                                       564.5392999999999
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  568.6202000000001,
+                                                       "window_ms":  269.1742,
+                                                       "cpu_ms":  2500.0,
+                                                       "ram":  126259200,
+                                                       "peak_ram":  133472256,
+                                                       "private":  72691712,
+                                                       "private_ws":  52776960,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       339.1533,
+                                                                       405.9898,
+                                                                       446.565,
+                                                                       485.0663,
+                                                                       568.6202000000001
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   }
+                                               ],
+                                      "error":  null
+                                  },
+                                  {
+                                      "app":  "Explorer",
+                                      "runs":  [
+                                                   {
+                                                       "settled_ms":  2535.0989999999997,
+                                                       "window_ms":  954.2511999999999,
+                                                       "cpu_ms":  4078.125,
+                                                       "ram":  227692544,
+                                                       "peak_ram":  228868096,
+                                                       "private":  125448192,
+                                                       "private_ws":  100868096,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       981.5482,
+                                                                       1026.6225,
+                                                                       1235.1866,
+                                                                       1435.7065,
+                                                                       1534.4004,
+                                                                       1944.4086,
+                                                                       2027.0776,
+                                                                       2467.6371,
+                                                                       2535.0989999999997
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  2538.5436,
+                                                       "window_ms":  958.067,
+                                                       "cpu_ms":  3953.125,
+                                                       "ram":  228130816,
+                                                       "peak_ram":  229306368,
+                                                       "private":  126152704,
+                                                       "private_ws":  101396480,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       984.047,
+                                                                       1030.1127999999999,
+                                                                       1225.9647,
+                                                                       1418.651,
+                                                                       1823.0396,
+                                                                       1955.0594,
+                                                                       2471.0277,
+                                                                       2538.5436
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  2557.1396,
+                                                       "window_ms":  959.5733,
+                                                       "cpu_ms":  4078.125,
+                                                       "ram":  228290560,
+                                                       "peak_ram":  229466112,
+                                                       "private":  126201856,
+                                                       "private_ws":  101466112,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       984.9085,
+                                                                       1031.2215,
+                                                                       1261.9281,
+                                                                       1457.5806,
+                                                                       1552.9563,
+                                                                       1983.3704,
+                                                                       2494.6146000000003,
+                                                                       2557.1396
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   }
+                                               ],
+                                      "error":  null
+                                  }
+                              ]
+                 },
+                 {
+                     "test":  "Files10k",
+                     "apps":  [
+                                  {
+                                      "app":  "Rustyfiles",
+                                      "runs":  [
+                                                   {
+                                                       "settled_ms":  612.7652999999999,
+                                                       "window_ms":  282.38849999999996,
+                                                       "cpu_ms":  3062.5,
+                                                       "ram":  127193088,
+                                                       "peak_ram":  134402048,
+                                                       "private":  73793536,
+                                                       "private_ws":  53690368,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       347.3213,
+                                                                       413.98600000000005,
+                                                                       457.57579999999996,
+                                                                       612.7652999999999
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  1126.6085,
+                                                       "window_ms":  267.0514,
+                                                       "cpu_ms":  3578.125,
+                                                       "ram":  127741952,
+                                                       "peak_ram":  134488064,
+                                                       "private":  75067392,
+                                                       "private_ws":  54206464,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       359.5317,
+                                                                       404.6832,
+                                                                       444.6853,
+                                                                       597.6126,
+                                                                       1126.6085
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  652.8624,
+                                                       "window_ms":  276.59299999999996,
+                                                       "cpu_ms":  3234.375,
+                                                       "ram":  127635456,
+                                                       "peak_ram":  134619136,
+                                                       "private":  75087872,
+                                                       "private_ws":  54099968,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       365.2609,
+                                                                       449.3465,
+                                                                       490.796,
+                                                                       652.8624
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   }
+                                               ],
+                                      "error":  null
+                                  },
+                                  {
+                                      "app":  "Explorer",
+                                      "runs":  [
+                                                   {
+                                                       "settled_ms":  2576.7883,
+                                                       "window_ms":  971.2982,
+                                                       "cpu_ms":  4140.625,
+                                                       "ram":  230129664,
+                                                       "peak_ram":  230129664,
+                                                       "private":  127971328,
+                                                       "private_ws":  103251968,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       1392.9394,
+                                                                       1457.103,
+                                                                       1865.4504,
+                                                                       1994.0289,
+                                                                       2512.9704,
+                                                                       2576.7883
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  2545.5891,
+                                                       "window_ms":  941.5002999999999,
+                                                       "cpu_ms":  4406.25,
+                                                       "ram":  230920192,
+                                                       "peak_ram":  230920192,
+                                                       "private":  128921600,
+                                                       "private_ws":  104054784,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       979.822,
+                                                                       1024.602,
+                                                                       1210.2785000000001,
+                                                                       1409.6988,
+                                                                       1508.9451999999999,
+                                                                       1902.2996,
+                                                                       1958.0883,
+                                                                       2413.2509,
+                                                                       2478.8763,
+                                                                       2545.5891
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  2504.2544,
+                                                       "window_ms":  939.397,
+                                                       "cpu_ms":  4359.375,
+                                                       "ram":  230748160,
+                                                       "peak_ram":  230748160,
+                                                       "private":  128970752,
+                                                       "private_ws":  103874560,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       966.7438999999999,
+                                                                       1193.3278999999998,
+                                                                       1390.4777,
+                                                                       1776.6305,
+                                                                       1912.4371999999998,
+                                                                       2377.9693,
+                                                                       2446.7209,
+                                                                       2504.2544
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   }
+                                               ],
+                                      "error":  null
+                                  }
+                              ]
+                 },
+                 {
+                     "test":  "Files100k",
+                     "apps":  [
+                                  {
+                                      "app":  "Rustyfiles",
+                                      "runs":  [
+                                                   {
+                                                       "settled_ms":  621.9337,
+                                                       "window_ms":  278.7017,
+                                                       "cpu_ms":  3281.25,
+                                                       "ram":  138473472,
+                                                       "peak_ram":  149729280,
+                                                       "private":  86523904,
+                                                       "private_ws":  64925696,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       312.6102,
+                                                                       356.2294,
+                                                                       422.1046,
+                                                                       464.2798,
+                                                                       621.9337
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  560.1937,
+                                                       "window_ms":  259.8423,
+                                                       "cpu_ms":  3171.875,
+                                                       "ram":  139317248,
+                                                       "peak_ram":  151613440,
+                                                       "private":  87257088,
+                                                       "private_ws":  65691648,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       295.1938,
+                                                                       336.2648,
+                                                                       398.37280000000004,
+                                                                       447.0924,
+                                                                       560.1937
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  720.3723,
+                                                       "window_ms":  290.26390000000004,
+                                                       "cpu_ms":  3218.75,
+                                                       "ram":  138399744,
+                                                       "peak_ram":  148865024,
+                                                       "private":  86396928,
+                                                       "private_ws":  64905216,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       319.5266,
+                                                                       362.3715,
+                                                                       427.3673,
+                                                                       473.54400000000004,
+                                                                       720.3723
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   }
+                                               ],
+                                      "error":  null
+                                  },
+                                  {
+                                      "app":  "Explorer",
+                                      "runs":  [
+                                                   {
+                                                       "settled_ms":  2676.7165,
+                                                       "window_ms":  971.3154000000001,
+                                                       "cpu_ms":  5968.75,
+                                                       "ram":  253919232,
+                                                       "peak_ram":  253919232,
+                                                       "private":  152547328,
+                                                       "private_ws":  127049728,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       995.3958,
+                                                                       1042.4093,
+                                                                       1268.5067000000001,
+                                                                       1514.5037000000002,
+                                                                       1951.6315,
+                                                                       2155.5261,
+                                                                       2613.022,
+                                                                       2676.7165
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  2790.2145,
+                                                       "window_ms":  1015.9593,
+                                                       "cpu_ms":  5843.75,
+                                                       "ram":  253071360,
+                                                       "peak_ram":  254238720,
+                                                       "private":  151908352,
+                                                       "private_ws":  126160896,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       1037.7031000000002,
+                                                                       1306.9868,
+                                                                       1536.2384,
+                                                                       1969.345,
+                                                                       2109.0893,
+                                                                       2177.234,
+                                                                       2702.7027000000003,
+                                                                       2790.2145
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  2626.4918000000002,
+                                                       "window_ms":  956.5365,
+                                                       "cpu_ms":  5875.0,
+                                                       "ram":  254222336,
+                                                       "peak_ram":  255397888,
+                                                       "private":  153247744,
+                                                       "private_ws":  127311872,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       984.7985,
+                                                                       1247.4225999999999,
+                                                                       1461.0925,
+                                                                       1901.8801999999998,
+                                                                       2034.4576000000002,
+                                                                       2100.7387,
+                                                                       2559.3815,
+                                                                       2626.4918000000002
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   }
+                                               ],
+                                      "error":  null
+                                  }
+                              ]
+                 },
+                 {
+                     "test":  "Images",
+                     "apps":  [
+                                  {
+                                      "app":  "Rustyfiles",
+                                      "runs":  [
+                                                   {
+                                                       "settled_ms":  553.1724999999999,
+                                                       "window_ms":  270.66249999999997,
+                                                       "cpu_ms":  2468.75,
+                                                       "ram":  124280832,
+                                                       "peak_ram":  132116480,
+                                                       "private":  71270400,
+                                                       "private_ws":  51793920,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       328.9511,
+                                                                       553.1724999999999
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  583.318,
+                                                       "window_ms":  279.89750000000004,
+                                                       "cpu_ms":  2421.875,
+                                                       "ram":  124174336,
+                                                       "peak_ram":  135618560,
+                                                       "private":  70881280,
+                                                       "private_ws":  51671040,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       358.63980000000004,
+                                                                       583.318
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  550.3673,
+                                                       "window_ms":  269.5845,
+                                                       "cpu_ms":  2437.5,
+                                                       "ram":  124350464,
+                                                       "peak_ram":  130777088,
+                                                       "private":  71008256,
+                                                       "private_ws":  51806208,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       350.6139,
+                                                                       550.3673
+                                                                   ],
+                                                       "process":  "rustyfiles.exe"
+                                                   }
+                                               ],
+                                      "error":  null
+                                  },
+                                  {
+                                      "app":  "Explorer",
+                                      "runs":  [
+                                                   {
+                                                       "settled_ms":  2517.4115,
+                                                       "window_ms":  950.0763,
+                                                       "cpu_ms":  4125.0,
+                                                       "ram":  233324544,
+                                                       "peak_ram":  233324544,
+                                                       "private":  158248960,
+                                                       "private_ws":  105885696,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       970.1844,
+                                                                       1020.9607000000001,
+                                                                       1355.1818,
+                                                                       1772.0296,
+                                                                       1888.8389000000002,
+                                                                       1958.9059,
+                                                                       2442.8687999999997,
+                                                                       2517.4115
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  2516.2151000000003,
+                                                       "window_ms":  957.4376,
+                                                       "cpu_ms":  4281.25,
+                                                       "ram":  232734720,
+                                                       "peak_ram":  232734720,
+                                                       "private":  157458432,
+                                                       "private_ws":  105353216,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       990.6196,
+                                                                       1038.6829,
+                                                                       1178.4022,
+                                                                       1371.4189000000001,
+                                                                       1782.9923999999999,
+                                                                       1951.2575000000002,
+                                                                       2455.1593000000003,
+                                                                       2516.2151000000003
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   },
+                                                   {
+                                                       "settled_ms":  2504.9215,
+                                                       "window_ms":  950.9426,
+                                                       "cpu_ms":  4031.25,
+                                                       "ram":  232796160,
+                                                       "peak_ram":  233955328,
+                                                       "private":  157827072,
+                                                       "private_ws":  105357312,
+                                                       "shared":  false,
+                                                       "timed_out":  false,
+                                                       "changes":  [
+                                                                       979.3045999999999,
+                                                                       1024.4626,
+                                                                       1171.7527,
+                                                                       1368.4814000000001,
+                                                                       1776.7703,
+                                                                       1921.7740000000001,
+                                                                       2442.4582,
+                                                                       2504.9215
+                                                                   ],
+                                                       "process":  "explorer.exe"
+                                                   }
+                                               ],
+                                      "error":  null
+                                  }
+                              ]
+                 }
+             ],
+    "engines":  {
+                    "copy_small":  {
+                                       "ours_ms":  3540.2849,
+                                       "windows_ms":  63630.1051,
+                                       "bytes":  40960000,
+                                       "files":  10000,
+                                       "ours_cpu_ms":  11968.75,
+                                       "windows_cpu_ms":  62984.375,
+                                       "ours_mb":  10.53515625,
+                                       "windows_mb":  5.0234375
+                                   },
+                    "copy_big":  {
+                                     "ours_ms":  620.7135499999999,
+                                     "windows_ms":  548.48685,
+                                     "bytes":  1073741824,
+                                     "files":  1,
+                                     "ours_cpu_ms":  445.3125,
+                                     "windows_cpu_ms":  476.5625,
+                                     "ours_mb":  0.419921875,
+                                     "windows_mb":  0.5703125
+                                 },
+                    "unzip":  {
+                                  "ours_ms":  7804.4371,
+                                  "windows_ms":  84701.9592,
+                                  "bytes":  0,
+                                  "files":  10000,
+                                  "ours_cpu_ms":  17546.875,
+                                  "windows_cpu_ms":  85312.5,
+                                  "ours_mb":  23.703125,
+                                  "windows_mb":  13.30859375
+                              },
+                    "search_ms":  232.3305,
+                    "search_entries":  123144,
+                    "search_cpu_ms":  203.125,
+                    "search_mb":  2.05078125
+                }
+}

@@ -129,7 +129,7 @@ impl BundleZip<'_> {
         for i in 0..archive.len() {
             if let Ok(file) = archive.by_index(i) {
                 let name = file.name();
-                if predicate(name) {
+                if name.is_ok_and(|name| predicate(name.as_ref())) {
                     return Some(i);
                 }
             }
@@ -233,7 +233,7 @@ impl BundleZip<'_> {
         for i in 0..archive.len() {
             let file = archive.by_index(i)?;
             let key = file.name();
-            files.push(key.to_string());
+            files.push(key?.into_owned());
         }
         Ok(files)
     }
@@ -278,7 +278,7 @@ impl BundleZip<'_> {
         let stub_suffix = "_ExecutionStub.exe";
         for i in 0..archive.len() {
             let name = match archive.by_index(i) {
-                Ok(f) => f.name().to_string(),
+                Ok(f) => f.name()?.into_owned(),
                 Err(_) => continue,
             };
             let file_name = match name.rsplit(&['/', '\\']).next() {
