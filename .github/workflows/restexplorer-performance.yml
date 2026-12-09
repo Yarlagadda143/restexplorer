@@ -40,6 +40,12 @@ jobs:
       - name: Test optimized copy scheduler
         run: cargo +stable test --release --locked --offline -p rf-win --lib restexplorer_order_tests -- --nocapture
 
+      - name: Test optimized ranked search
+        run: cargo +stable test --release --locked --offline -p rf-win --lib restexplorer_topk_tests -- --nocapture --test-threads=1
+
+      - name: Test existing search ranking
+        run: cargo +stable test --release --locked --offline -p rf-win --lib ranked_search_puts_the_best_first -- --nocapture
+
       - name: Test navigation and bulk sorting
         run: cargo +stable test --release --locked --offline -p rf-core --lib -- --nocapture
 

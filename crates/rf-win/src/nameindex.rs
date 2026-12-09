@@ -1006,8 +1006,8 @@ impl Index {
             }
         });
         let mut hits = found.into_inner().unwrap();
-        hits.sort_unstable_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
-        Some(hits.into_iter().take(max).map(|(sc, _, i)| (sc, self.path(i))).collect())
+        retain_best_ranked_hits(&mut hits, max);
+        Some(hits.into_iter().map(|(sc, _, i)| (sc, self.path(i))).collect())
     }
 
     fn depth(&self, mut i: u32) -> u32 {
@@ -1865,5 +1865,227 @@ impl Index {
         let mut v: Vec<(u32, usize)> = (1..len as u32).filter(|&i| self.flags[i as usize] & DIR != 0 && depth(i) <= depth_limit).map(|i| (i, count[i as usize])).collect();
         v.sort_unstable_by(|a, b| b.1.cmp(&a.1));
         v.into_iter().take(n).map(|(i, c)| (self.path(i), c)).collect()
+    }
+}
+
+/// Preserve the original ranking: descending score,
+/// ascending depth, then ascending entry ID.
+fn ranked_hit_cmp(
+    a: &(i32, u32, u32),
+    b: &(i32, u32, u32),
+) -> std::cmp::Ordering {
+    b.0.cmp(&a.0)
+        .then(a.1.cmp(&b.1))
+        .then(a.2.cmp(&b.2))
+}
+
+/// Select only the requested results before sorting.
+/// Small result sets retain the original full-sort path.
+fn retain_best_ranked_hits(
+    hits: &mut Vec<(i32, u32, u32)>,
+    max: usize,
+) {
+    if max == 0 {
+        hits.clear();
+        return;
+    }
+
+    if hits.len() >= 1024 && max <= hits.len() / 4 {
+        hits.select_nth_unstable_by(max, ranked_hit_cmp);
+        hits.truncate(max);
+    }
+
+    hits.sort_unstable_by(ranked_hit_cmp);
+    hits.truncate(max);
+}
+
+#[cfg(test)]
+mod restexplorer_topk_tests {
+    use super::*;
+    use std::time::Instant;
+
+    fn original(
+        mut hits: Vec<(i32, u32, u32)>,
+        max: usize,
+    ) -> Vec<(i32, u32, u32)> {
+        hits.sort_unstable_by(|a, b| {
+            b.0.cmp(&a.0)
+                .then(a.1.cmp(&b.1))
+                .then(a.2.cmp(&b.2))
+        });
+
+        hits.truncate(max);
+        hits
+    }
+
+    fn fixture(n: usize) -> Vec<(i32, u32, u32)> {
+        (0..n as u32)
+            .map(|i| {
+                let x = i.wrapping_mul(2654435761);
+
+                (
+                    (x % 257) as i32 - 128,
+                    (x >> 16) % 20,
+                    i,
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn exact_topk_order() {
+        for n in [0usize, 1, 64, 1023, 1024, 10000, 100000] {
+            for max in [0usize, 1, 20, 100, 600, 5000, 50000] {
+                let data = fixture(n);
+                let expected = original(data.clone(), max);
+
+                let mut actual = data;
+                retain_best_ranked_hits(&mut actual, max);
+
+                assert_eq!(
+                    actual, expected,
+                    "n={n} max={max}"
+                );
+            }
+        }
+
+        let extremes = vec![
+            (i32::MIN, 0, 0),
+            (i32::MAX, 5, 1),
+            (i32::MAX, 1, 2),
+            (i32::MAX, 1, 3),
+            (0, 1, 4),
+        ];
+
+        for max in 0..=6 {
+            let expected = original(extremes.clone(), max);
+            let mut actual = extremes.clone();
+
+            retain_best_ranked_hits(&mut actual, max);
+
+            assert_eq!(actual, expected);
+        }
+
+        println!("TOPK_EXACT_ORDER=PASS");
+    }
+
+    #[test]
+    fn indexed_search_preserves_results() {
+        let root = PathBuf::from(
+            r"C:\RestExplorer-Ranked-Test"
+        );
+
+        let mut ix = Index::empty(root.clone());
+
+        let inside = ix.push(0, "inside", DIR);
+        let outside = ix.push(0, "outside", DIR);
+
+        for folder in 0..40 {
+            let parent = if folder % 2 == 0 {
+                inside
+            } else {
+                outside
+            };
+
+            let dir = ix.push(
+                parent,
+                &format!("folder-{folder}"),
+                DIR,
+            );
+
+            for j in 0..150 {
+                let flags = if j % 17 == 0 {
+                    REMOVED
+                } else if j % 11 == 0 {
+                    HIDDEN
+                } else {
+                    0
+                };
+
+                ix.push(
+                    dir,
+                    &format!("report-{j:04}.txt"),
+                    flags,
+                );
+            }
+        }
+
+        ix.index_dirs();
+
+        let rank = |name: &str| {
+            Some((name.len() % 7) as i32 - 3)
+        };
+
+        let subfolder = root.join("inside");
+
+        for query in ["report", "*.txt", "ext:txt", "missing"] {
+            for hidden in [false, true] {
+                for under in [None, Some(subfolder.as_path())] {
+
+                    let all = ix.search_ranked(
+                        query,
+                        under,
+                        hidden,
+                        usize::MAX,
+                        &rank,
+                    ).unwrap();
+
+                    for max in [0usize, 1, 20, 100, 600] {
+                        let expected = all.iter()
+                            .take(max)
+                            .cloned()
+                            .collect::<Vec<_>>();
+
+                        let actual = ix.search_ranked(
+                            query,
+                            under,
+                            hidden,
+                            max,
+                            &rank,
+                        ).unwrap();
+
+                        assert_eq!(
+                            actual, expected,
+                            "query={query} hidden={hidden} max={max}"
+                        );
+                    }
+                }
+            }
+        }
+
+        println!("TOPK_INDEXED_SEARCH=PASS");
+    }
+
+    #[test]
+    fn profile_topk_selection() {
+        for n in [100_000usize, 1_000_000] {
+            for max in [20usize, 100, 600, 50_000] {
+                let data = fixture(n);
+
+                for round in 1..=3 {
+                    let a = data.clone();
+                    let mut b = data.clone();
+
+                    let t = Instant::now();
+                    let expected = original(a, max);
+                    let old_ms =
+                        t.elapsed().as_secs_f64() * 1000.0;
+
+                    let t = Instant::now();
+                    retain_best_ranked_hits(&mut b, max);
+                    let new_ms =
+                        t.elapsed().as_secs_f64() * 1000.0;
+
+                    assert_eq!(expected, b);
+
+                    println!(
+                        "TOPK_ROUND={round} MATCHES={n} LIMIT={max} OLD_MS={old_ms:.5} NEW_MS={new_ms:.5} SPEEDUP={:.2}x ORDER=PASS",
+                        old_ms / new_ms.max(0.000001)
+                    );
+                }
+            }
+        }
+
+        println!("TOPK_PROFILE=PASS");
     }
 }
