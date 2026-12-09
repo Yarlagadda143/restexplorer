@@ -1,0 +1,37 @@
+name: RestExplorer Sort Tuning
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - local-performance-v2
+    paths:
+      - 'benchmarks/sort-tuning.rs'
+      - '.github/workflows/restexplorer-sort-tuning.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sort-tuning:
+    runs-on: windows-2025
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Rust toolchain
+        run: rustup update stable
+
+      - name: Prepare dependencies
+        run: cargo +stable fetch --locked
+
+      - name: Prepare temporary benchmark
+        shell: pwsh
+        run: |
+          Get-Content benchmarks/sort-tuning.rs -Raw |
+            Add-Content crates/rf-core/src/sortkeys.rs -Encoding utf8
+
+      - name: Run sort crossover benchmark
+        run: cargo +stable test --release --locked --offline -p rf-core --lib restexplorer_sort_tuning -- --nocapture
