@@ -2732,7 +2732,9 @@ impl FolderView {
             .spawn(move || {
                 let tx2 = tx.clone();
                 let mut all: Vec<Entry> = Vec::new();
-                let r = match crate::archive_view::split(&path) {
+                let archive_location = crate::archive_view::split(&path);
+                let ordinary_folder = archive_location.is_none();
+                let r = match archive_location {
                     // inside an archive: list its entries like a folder
                     // a protected archive asks for its password first (zip lists without one,
                     // but every open/copy would fail later)
@@ -2759,7 +2761,21 @@ impl FolderView {
                 // (a sort by tag or path is made from ranks the view makes after the listing: a by-name view
                 // made here would be thrown away)
                 if r.is_ok() && !cancel.load(Ordering::Relaxed) && !spec.1.key.needs_ranks() {
-                    let _ = tx.unbounded_send(Msg::View(compute_view(&all, &spec.0, spec.1, spec.2, None)));
+                    let view = if ordinary_folder && !soft
+                        && matches!(spec.1.key, SortKey::Name | SortKey::Size)
+                    {
+                        let sorted = rf_core::sortkeys::verified_sort_order(
+                            &path, &all, spec.1
+                        );
+
+                        view_from_sorted(
+                            &all, sorted, &spec.0, spec.1, spec.2, None
+                        )
+                    } else {
+                        compute_view(&all, &spec.0, spec.1, spec.2, None)
+                    };
+
+                    let _ = tx.unbounded_send(Msg::View(view));
                 }
                 let _ = tx.unbounded_send(Msg::Done(r.map_err(|e| e.to_string())));
             })

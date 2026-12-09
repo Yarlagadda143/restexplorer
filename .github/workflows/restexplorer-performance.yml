@@ -56,6 +56,14 @@ jobs:
               throw "Profiler failed"
           }
 
+      - name: Upload complete V2 application
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RestExplorer-V2-x64
+          path: target/release/rustyfiles.exe
+          if-no-files-found: error
+
       - name: Upload benchmark report
         if: always()
         uses: actions/upload-artifact@v4

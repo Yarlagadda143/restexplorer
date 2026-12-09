@@ -665,3 +665,302 @@ mod restexplorer_adaptive_sort_tests {
         println!("ADAPTIVE_SORT_EXACT_ORDER=PASS");
     }
 }
+
+/// A bounded cache of sort orders, never a cache of live file metadata.
+mod restexplorer_verified_cache {
+    use crate::entry::Entry;
+    use crate::sort::{SortKey, SortSpec};
+    use std::path::{Path, PathBuf};
+    use std::sync::{Arc, Mutex, OnceLock};
+
+    const MAX_SNAPSHOTS: usize = 2;
+    const MIN_ENTRIES: usize = 1024;
+    const MAX_ENTRIES: usize = 100_000;
+
+    struct Key {
+        shown: Arc<str>,
+        dir: bool,
+        size: u64,
+    }
+
+    struct Snapshot {
+        path: PathBuf,
+        spec: SortSpec,
+        keys: Vec<Key>,
+        sorted: Arc<Vec<u32>>,
+    }
+
+    fn eligible(entries: &[Entry], spec: SortSpec) -> bool {
+        (MIN_ENTRIES..=MAX_ENTRIES).contains(&entries.len())
+            && matches!(spec.key, SortKey::Name | SortKey::Size)
+    }
+
+    impl Snapshot {
+        fn new(
+            path: &Path,
+            entries: &[Entry],
+            spec: SortSpec,
+            sorted: Arc<Vec<u32>>,
+        ) -> Option<Self> {
+            if !eligible(entries, spec)
+                || !entries.iter().all(|e| e.shown().is_ascii())
+            {
+                return None;
+            }
+
+            let keys = entries.iter().map(|e| Key {
+                shown: e.label.as_ref().unwrap_or(&e.name).clone(),
+                dir: e.is_dir(),
+                size: e.size,
+            }).collect();
+
+            Some(Self {
+                path: path.to_path_buf(),
+                spec,
+                keys,
+                sorted,
+            })
+        }
+
+        fn matches(&self, entries: &[Entry]) -> bool {
+            self.keys.len() == entries.len()
+                && self.keys.iter().zip(entries).all(|(k, e)| {
+                    k.shown.as_ref() == e.shown()
+                        && k.dir == e.is_dir()
+                        && (self.spec.key != SortKey::Size
+                            || k.size == e.size)
+                })
+        }
+    }
+
+    #[derive(Default)]
+    struct Cache {
+        snapshots: Vec<Snapshot>,
+    }
+
+    impl Cache {
+        fn lookup(
+            &mut self,
+            path: &Path,
+            entries: &[Entry],
+            spec: SortSpec,
+        ) -> Option<Arc<Vec<u32>>> {
+            if !eligible(entries, spec) {
+                return None;
+            }
+
+            let i = self.snapshots.iter().position(|s| {
+                s.path == path && s.spec == spec
+            })?;
+
+            let snapshot = self.snapshots.remove(i);
+
+            if !snapshot.matches(entries) {
+                return None;
+            }
+
+            let sorted = snapshot.sorted.clone();
+
+            // Most recently used snapshot goes last.
+            self.snapshots.push(snapshot);
+            Some(sorted)
+        }
+
+        fn insert(&mut self, snapshot: Snapshot) {
+            self.snapshots.retain(|s| {
+                s.path != snapshot.path || s.spec != snapshot.spec
+            });
+
+            while self.snapshots.len() >= MAX_SNAPSHOTS {
+                self.snapshots.remove(0);
+            }
+
+            self.snapshots.push(snapshot);
+        }
+    }
+
+    fn fresh_order(
+        entries: &[Entry],
+        spec: SortSpec,
+    ) -> Arc<Vec<u32>> {
+        let mut sorted: Vec<u32> =
+            (0..entries.len() as u32).collect();
+
+        spec.sort_indices(entries, &mut sorted);
+
+        Arc::new(sorted)
+    }
+
+    pub(super) fn order(
+        path: &Path,
+        entries: &[Entry],
+        spec: SortSpec,
+    ) -> Arc<Vec<u32>> {
+        static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
+
+        let cache = CACHE.get_or_init(Default::default);
+
+        if let Some(sorted) = cache.lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .lookup(path, entries, spec)
+        {
+            return sorted;
+        }
+
+        // Never hold the cache lock during sorting.
+        let sorted = fresh_order(entries, spec);
+
+        if let Some(snapshot) =
+            Snapshot::new(path, entries, spec, sorted.clone())
+        {
+            cache.lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .insert(snapshot);
+        }
+
+        sorted
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use crate::entry::EntryKind;
+        use std::time::Instant;
+
+        fn entries(n: usize) -> Vec<Entry> {
+            (0..n).map(|i| {
+                let id = (i as u32).wrapping_mul(2654435761);
+
+                Entry::new(
+                    &format!("file-{id:010}.txt"),
+                    EntryKind::File,
+                    id as u64,
+                    0, 0, 0,
+                )
+            }).collect()
+        }
+
+        #[test]
+        fn verifies_fresh_entries_and_sort_settings() {
+            let mut data = entries(2048);
+            let path = Path::new("cache-test");
+            let spec = SortSpec::default();
+            let sorted = fresh_order(&data, spec);
+
+            let mut cache = Cache::default();
+
+            cache.insert(
+                Snapshot::new(path, &data, spec, sorted.clone()).unwrap()
+            );
+
+            let hit = cache.lookup(path, &data, spec).unwrap();
+
+            assert!(Arc::ptr_eq(&sorted, &hit));
+
+            assert!(cache.lookup(
+                Path::new("different-folder"), &data, spec
+            ).is_none());
+
+            let size_spec = SortSpec {
+                key: SortKey::Size,
+                ..spec
+            };
+
+            assert!(cache.lookup(path, &data, size_spec).is_none());
+
+            // A changed timestamp does not change the name order.
+            data[0].modified_ms += 1;
+
+            assert!(cache.lookup(path, &data, spec).is_some());
+
+            // Different enumeration order cannot reuse old indices.
+            data.swap(0, 1);
+
+            assert!(cache.lookup(path, &data, spec).is_none());
+
+            let size_sorted = fresh_order(&data, size_spec);
+
+            cache.insert(
+                Snapshot::new(path, &data, size_spec, size_sorted).unwrap()
+            );
+
+            data[0].size += 10;
+
+            assert!(cache.lookup(path, &data, size_spec).is_none());
+
+            println!("VERIFIED_CACHE_INVALIDATION=PASS");
+        }
+
+        #[test]
+        fn cache_is_bounded() {
+            let data = entries(2048);
+            let spec = SortSpec::default();
+            let sorted = fresh_order(&data, spec);
+            let mut cache = Cache::default();
+
+            for i in 0..5 {
+                let path = PathBuf::from(format!("folder-{i}"));
+
+                cache.insert(
+                    Snapshot::new(
+                        &path, &data, spec, sorted.clone()
+                    ).unwrap()
+                );
+            }
+
+            assert_eq!(cache.snapshots.len(), MAX_SNAPSHOTS);
+
+            assert!(cache.lookup(
+                Path::new("folder-0"), &data, spec
+            ).is_none());
+
+            println!("VERIFIED_CACHE_BOUNDS=PASS");
+        }
+
+        #[test]
+        fn benchmark_verified_cache() {
+            for n in [10_000usize, 100_000] {
+                let data = entries(n);
+                let path = Path::new("benchmark-folder");
+                let spec = SortSpec::default();
+
+                let sorted = fresh_order(&data, spec);
+                let mut cache = Cache::default();
+
+                cache.insert(
+                    Snapshot::new(
+                        path, &data, spec, sorted.clone()
+                    ).unwrap()
+                );
+
+                for round in 1..=5 {
+                    let t = Instant::now();
+                    let expected = fresh_order(&data, spec);
+                    let old_ms = t.elapsed().as_secs_f64() * 1000.0;
+
+                    let t = Instant::now();
+                    let actual = cache.lookup(path, &data, spec).unwrap();
+                    let new_ms = t.elapsed().as_secs_f64() * 1000.0;
+
+                    assert_eq!(expected.as_slice(), actual.as_slice());
+
+                    println!(
+                        "CACHE_ROUND={round} N={n} SORT_MS={old_ms:.5} CACHE_MS={new_ms:.5} SPEEDUP={:.2}x ORDER=PASS",
+                        old_ms / new_ms.max(0.000001)
+                    );
+                }
+            }
+
+            println!("VERIFIED_CACHE_PROFILE=PASS");
+        }
+    }
+}
+
+/// Reuses a sort order only after validating fresh enumeration results.
+pub fn verified_sort_order(
+    path: &std::path::Path,
+    entries: &[Entry],
+    spec: crate::sort::SortSpec,
+) -> std::sync::Arc<Vec<u32>> {
+    restexplorer_verified_cache::order(path, entries, spec)
+}
