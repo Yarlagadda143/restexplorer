@@ -244,6 +244,22 @@ pub(crate) fn to_render_image(b: &Bgra) -> Option<Arc<RenderImage>> {
     Some(Arc::new(RenderImage::new(vec![image::Frame::new(buf)])))
 }
 
+
+/// Consumes a completed worker image, avoiding a pixel copy
+/// when the response is its only owner.
+fn owned_render_image(b: Arc<Bgra>) -> Option<Arc<RenderImage>> {
+    let b = Bgra::into_owned(b);
+    let buf = image::RgbaImage::from_raw(
+        b.width,
+        b.height,
+        b.data,
+    )?;
+
+    Some(Arc::new(RenderImage::new(vec![
+        image::Frame::new(buf)
+    ])))
+}
+
 impl ImageCache {
     pub fn new(cx: &mut Context<Self>) -> Self {
         let (tx, mut rx) = mpsc::unbounded::<Response>();
@@ -274,10 +290,10 @@ impl ImageCache {
                             if !matches!(c.map.get(&r.key), Some(Slot::Pending)) {
                                 continue;
                             }
-                            let slot = match r.image.as_deref().and_then(to_render_image) {
+                            let bytes = r.image.as_ref().map_or(0, |b| b.data.len());
+                            let slot = match r.image.and_then(owned_render_image) {
                                 Some(img) => {
                                     if let Some(u) = c.thumb_use.get_mut(&r.key) {
-                                        let bytes = r.image.as_ref().map_or(0, |b| b.data.len());
                                         c.thumb_cost = c.thumb_cost - cost(u.1) + cost(bytes);
                                         u.1 = bytes;
                                         c.thumb_ready += 1;

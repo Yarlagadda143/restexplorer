@@ -910,3 +910,168 @@ mod tests {
         assert!(dir.width > 0);
     }
 }
+
+impl Bgra {
+    /// Transfer an exclusively owned pixel buffer without copying.
+    /// Shared buffers retain the original cloning behavior.
+    pub fn into_owned(image: Arc<Self>) -> Self {
+        Arc::try_unwrap(image)
+            .unwrap_or_else(|shared| (*shared).clone())
+    }
+}
+
+#[cfg(test)]
+mod restexplorer_pixel_handoff_tests {
+    use super::*;
+    use std::hint::black_box;
+    use std::time::Instant;
+
+    fn picture(size: u32) -> Bgra {
+        let len = size as usize * size as usize * 4;
+
+        let data = (0..len)
+            .map(|i| {
+                ((i as u32)
+                    .wrapping_mul(2654435761) >> 24) as u8
+            })
+            .collect();
+
+        Bgra {
+            width: size,
+            height: size,
+            data,
+        }
+    }
+
+    #[test]
+    fn unique_buffer_is_transferred_without_copying() {
+        for size in [16, 32, 128, 256, 512, 1024] {
+            let original = picture(size);
+            let expected = original.data.clone();
+            let pointer = original.data.as_ptr();
+
+            let moved = Bgra::into_owned(Arc::new(original));
+
+            assert_eq!(moved.width, size);
+            assert_eq!(moved.height, size);
+            assert_eq!(moved.data.as_ptr(), pointer);
+            assert_eq!(moved.data, expected);
+        }
+
+        println!("PIXEL_OWNERSHIP_TRANSFER=PASS");
+    }
+
+    #[test]
+    fn shared_buffer_retains_original_pixels() {
+        let shared = Arc::new(picture(256));
+        let pointer = shared.data.as_ptr();
+
+        let mut owned = Bgra::into_owned(shared.clone());
+
+        assert_ne!(owned.data.as_ptr(), pointer);
+        assert_eq!(owned.data, shared.data);
+        assert_eq!(owned.width, shared.width);
+        assert_eq!(owned.height, shared.height);
+
+        owned.data[0] ^= 255;
+
+        assert_ne!(owned.data[0], shared.data[0]);
+
+        println!("PIXEL_SHARED_FALLBACK=PASS");
+    }
+
+    #[test]
+    fn empty_and_transparent_pixels_are_preserved() {
+        let empty = Bgra {
+            width: 0,
+            height: 0,
+            data: Vec::new(),
+        };
+
+        assert!(Bgra::into_owned(Arc::new(empty))
+            .data.is_empty());
+
+        let pixel = Bgra {
+            width: 1,
+            height: 1,
+            data: vec![13, 29, 47, 0],
+        };
+
+        let actual = Bgra::into_owned(Arc::new(pixel));
+
+        assert_eq!(actual.data, vec![13, 29, 47, 0]);
+
+        println!("PIXEL_ALPHA_PRESERVATION=PASS");
+    }
+
+    #[test]
+    fn profile_pixel_handoff() {
+        const COUNT: usize = 256;
+
+        for size in [128u32, 256, 512, 1024] {
+            let fixture = picture(size);
+
+            for round in 1..=5 {
+                let mut old_ns = 0u128;
+                let mut new_ns = 0u128;
+
+                for i in 0..COUNT {
+                    let a = Arc::new(fixture.clone());
+                    let b = Arc::new(fixture.clone());
+
+                    let old;
+                    let new;
+
+                    if (round + i) % 2 == 0 {
+                        let t = Instant::now();
+
+                        old = (*a).clone();
+                        drop(a);
+
+                        black_box(&old);
+                        old_ns += t.elapsed().as_nanos();
+
+                        let t = Instant::now();
+
+                        new = Bgra::into_owned(b);
+
+                        black_box(&new);
+                        new_ns += t.elapsed().as_nanos();
+                    } else {
+                        let t = Instant::now();
+
+                        new = Bgra::into_owned(b);
+
+                        black_box(&new);
+                        new_ns += t.elapsed().as_nanos();
+
+                        let t = Instant::now();
+
+                        old = (*a).clone();
+                        drop(a);
+
+                        black_box(&old);
+                        old_ns += t.elapsed().as_nanos();
+                    }
+
+                    assert_eq!(old.width, new.width);
+                    assert_eq!(old.height, new.height);
+                    assert_eq!(old.data, new.data);
+                }
+
+                let old_ms = old_ns as f64 / 1_000_000.0;
+                let new_ms = new_ns as f64 / 1_000_000.0;
+
+                let avoided =
+                    size as u64 * size as u64 * 4 * COUNT as u64;
+
+                println!(
+                    "PIXEL_ROUND={round} SIZE={size} COUNT={COUNT} OLD_MS={old_ms:.5} NEW_MS={new_ms:.5} SPEEDUP={:.2}x AVOIDED_BYTES={avoided} PIXELS=PASS",
+                    old_ms / new_ms.max(0.000001)
+                );
+            }
+        }
+
+        println!("PIXEL_HANDOFF_PROFILE=PASS");
+    }
+}
