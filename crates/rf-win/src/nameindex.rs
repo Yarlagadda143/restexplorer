@@ -998,9 +998,17 @@ impl Index {
                         }
                         let Some(&sc) = score_of.get(&self.name_id[i]) else { continue };
                         if self.valid(i as u32, include_hidden, under) {
-                            hits.push((sc, self.depth(i as u32), i as u32));
+                            push_ranked_candidate(
+                                &mut hits,
+                                (sc, self.depth(i as u32), i as u32),
+                                ranked_candidate_limit(max),
+                            );
                         }
                     }
+                    finish_ranked_candidates(
+                        &mut hits,
+                        ranked_candidate_limit(max),
+                    );
                     found.lock().unwrap().extend(hits);
                 });
             }
@@ -2087,5 +2095,272 @@ mod restexplorer_topk_tests {
         }
 
         println!("TOPK_PROFILE=PASS");
+    }
+}
+
+/// Bound intermediate candidate memory for small ranked queries.
+/// Large queries retain the original collection behavior.
+fn ranked_candidate_limit(max: usize) -> Option<usize> {
+    (1..=1024).contains(&max).then_some(max)
+}
+
+/// Discard candidates that cannot belong to the global top K.
+/// Ordering is restored by the existing final ranking operation.
+fn trim_ranked_candidates(
+    hits: &mut Vec<(i32, u32, u32)>,
+    limit: usize,
+) {
+    if hits.len() > limit {
+        hits.select_nth_unstable_by(limit, ranked_hit_cmp);
+        hits.truncate(limit);
+    }
+}
+
+fn push_ranked_candidate(
+    hits: &mut Vec<(i32, u32, u32)>,
+    hit: (i32, u32, u32),
+    limit: Option<usize>,
+) {
+    hits.push(hit);
+
+    if let Some(k) = limit {
+        if hits.len() >= k * 2 {
+            trim_ranked_candidates(hits, k);
+        }
+    }
+}
+
+fn finish_ranked_candidates(
+    hits: &mut Vec<(i32, u32, u32)>,
+    limit: Option<usize>,
+) {
+    if let Some(k) = limit {
+        trim_ranked_candidates(hits, k);
+    }
+}
+
+#[cfg(test)]
+mod restexplorer_ranked_memory_tests {
+    use super::*;
+    use std::time::Instant;
+
+    type Hit = (i32, u32, u32);
+
+    fn fixture(n: usize) -> Vec<Hit> {
+        (0..n as u32).map(|i| {
+            let x = i.wrapping_mul(2654435761);
+
+            (
+                (x % 257) as i32 - 128,
+                (x >> 16) % 20,
+                i,
+            )
+        }).collect()
+    }
+
+    fn collect_partitioned(
+        data: &[Hit],
+        workers: usize,
+        max: usize,
+        bounded: bool,
+    ) -> (Vec<Hit>, usize, usize, usize) {
+        let per = data.len().div_ceil(workers).max(1);
+
+        let limit = if bounded {
+            ranked_candidate_limit(max)
+        } else {
+            None
+        };
+
+        let mut combined = Vec::new();
+        let mut largest_local_capacity = 0usize;
+
+        for part in data.chunks(per) {
+            let mut local = Vec::new();
+
+            for &hit in part {
+                push_ranked_candidate(
+                    &mut local,
+                    hit,
+                    limit,
+                );
+            }
+
+            if let Some(k) = limit {
+                assert!(local.len() < 2 * k);
+            }
+
+            finish_ranked_candidates(
+                &mut local,
+                limit,
+            );
+
+            if let Some(k) = limit {
+                assert!(local.len() <= k);
+            }
+
+            largest_local_capacity =
+                largest_local_capacity.max(local.capacity());
+
+            combined.extend(local);
+        }
+
+        let combined_count = combined.len();
+        let combined_capacity = combined.capacity();
+
+        if let Some(k) = limit {
+            assert!(combined_count <= workers * k);
+        }
+
+        retain_best_ranked_hits(&mut combined, max);
+
+        (
+            combined,
+            combined_count,
+            combined_capacity,
+            largest_local_capacity,
+        )
+    }
+
+    #[test]
+    fn candidate_limit_boundaries() {
+        assert_eq!(ranked_candidate_limit(0), None);
+        assert_eq!(ranked_candidate_limit(1), Some(1));
+        assert_eq!(ranked_candidate_limit(100), Some(100));
+        assert_eq!(ranked_candidate_limit(1024), Some(1024));
+        assert_eq!(ranked_candidate_limit(1025), None);
+        assert_eq!(ranked_candidate_limit(50000), None);
+        assert_eq!(ranked_candidate_limit(usize::MAX), None);
+
+        println!("RANKED_MEMORY_POLICY=PASS");
+    }
+
+    #[test]
+    fn bounded_candidates_preserve_exact_order() {
+        for n in [0usize, 1, 64, 1024, 10000, 100000] {
+            let data = fixture(n);
+
+            for workers in [1usize, 4, 16] {
+                for max in [
+                    0usize, 1, 20, 100,
+                    600, 1024, 1025, 50000,
+                ] {
+                    let mut expected = data.clone();
+
+                    retain_best_ranked_hits(
+                        &mut expected,
+                        max,
+                    );
+
+                    let actual = collect_partitioned(
+                        &data,
+                        workers,
+                        max,
+                        true,
+                    ).0;
+
+                    assert_eq!(
+                        expected,
+                        actual,
+                        "n={n} workers={workers} max={max}"
+                    );
+                }
+            }
+        }
+
+        println!("RANKED_MEMORY_EXACT_ORDER=PASS");
+    }
+
+    #[test]
+    fn equal_scores_and_depths_preserve_entry_order() {
+        let data: Vec<Hit> = (0..10000u32)
+            .rev()
+            .map(|i| (5, 2, i))
+            .collect();
+
+        let actual = collect_partitioned(
+            &data,
+            16,
+            100,
+            true,
+        ).0;
+
+        let expected: Vec<Hit> = (0..100u32)
+            .map(|i| (5, 2, i))
+            .collect();
+
+        assert_eq!(actual, expected);
+
+        println!("RANKED_MEMORY_TIES=PASS");
+    }
+
+    #[test]
+    fn profile_bounded_ranked_candidates() {
+        let data = fixture(1_000_000);
+
+        for max in [20usize, 100, 600, 1024] {
+            for round in 1..=3 {
+                let old;
+                let new;
+                let old_ms;
+                let new_ms;
+
+                if round % 2 == 1 {
+                    let t = Instant::now();
+
+                    old = collect_partitioned(
+                        &data, 16, max, false,
+                    );
+
+                    old_ms =
+                        t.elapsed().as_secs_f64() * 1000.0;
+
+                    let t = Instant::now();
+
+                    new = collect_partitioned(
+                        &data, 16, max, true,
+                    );
+
+                    new_ms =
+                        t.elapsed().as_secs_f64() * 1000.0;
+                } else {
+                    let t = Instant::now();
+
+                    new = collect_partitioned(
+                        &data, 16, max, true,
+                    );
+
+                    new_ms =
+                        t.elapsed().as_secs_f64() * 1000.0;
+
+                    let t = Instant::now();
+
+                    old = collect_partitioned(
+                        &data, 16, max, false,
+                    );
+
+                    old_ms =
+                        t.elapsed().as_secs_f64() * 1000.0;
+                }
+
+                assert_eq!(old.0, new.0);
+
+                let item_bytes =
+                    std::mem::size_of::<Hit>();
+
+                println!(
+                    "MEMORY_ROUND={round} LIMIT={max} OLD_COUNT={} NEW_COUNT={} OLD_CAP_BYTES={} NEW_CAP_BYTES={} OLD_LOCAL_CAP_BYTES={} NEW_LOCAL_CAP_BYTES={} OLD_MS={old_ms:.5} NEW_MS={new_ms:.5} SPEEDUP={:.2}x ORDER=PASS",
+                    old.1,
+                    new.1,
+                    old.2 * item_bytes,
+                    new.2 * item_bytes,
+                    old.3 * item_bytes,
+                    new.3 * item_bytes,
+                    old_ms / new_ms.max(0.000001)
+                );
+            }
+        }
+
+        println!("RANKED_MEMORY_PROFILE=PASS");
     }
 }

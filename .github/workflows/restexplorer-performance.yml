@@ -43,6 +43,9 @@ jobs:
       - name: Test optimized ranked search
         run: cargo +stable test --release --locked --offline -p rf-win --lib restexplorer_topk_tests -- --nocapture --test-threads=1
 
+      - name: Test bounded search memory
+        run: cargo +stable test --release --locked --offline -p rf-win --lib restexplorer_ranked_memory_tests -- --nocapture --test-threads=1
+
       - name: Test existing search ranking
         run: cargo +stable test --release --locked --offline -p rf-win --lib ranked_search_puts_the_best_first -- --nocapture
 
